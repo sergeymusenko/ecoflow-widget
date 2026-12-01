@@ -13,6 +13,7 @@ QtObject {
     property int staleSeconds: 30     // grace period after a missed update
     property int lowLevel: 20
     property bool notifyLow: true
+    property bool monoBattery: false  // draw the battery in the theme text colour only
 
     // emitted once when the battery drops to lowLevel while not charging
     signal lowBattery(int soc)
@@ -44,9 +45,9 @@ QtObject {
     readonly property int netW: inW - outW
     // "charging" and "time left" are only meaningful while the data is current
     // with telemetry: input exceeds output; battery-level-only: the % is rising
-    // battery-level-only: the advertised charging flag, else the % rising
-    readonly property bool charging: fresh && (detailed ? (inW > 0 && netW > 0)
-                                                        : (typeof d.charging === "boolean" ? d.charging : d.trend === "up"))
+    // battery-level-only: the advertised % falling means on battery; rising or not
+    // known yet (right after start) counts as charging
+    readonly property bool charging: fresh && (detailed ? (inW > 0 && netW > 0) : d.trend !== "down")
     readonly property bool low: hasSoc && soc <= lowLevel && !charging
     readonly property int remainMin: {
         if (!fresh || !detailed)
@@ -74,7 +75,7 @@ QtObject {
                 else
                     base = outW > 0 ? i18n("Discharging, %1", fmtW(outW)) : i18n("Idle")
                 break
-            case "passive":      base = i18n("Battery level only (no account linked)"); break
+            case "passive":      base = charging ? i18n("Charging") : i18n("On battery"); break
             case "waiting":      base = st.message || i18n("Searching for stations…"); break
             case "connecting":   base = i18n("Connecting…"); break
             case "not_found":    base = i18n("Station not found"); break
@@ -83,8 +84,6 @@ QtObject {
             default:             base = st.message || i18n("Error")
             }
         }
-        if (!detailed && fresh && st.status === "passive" && charging)
-            base = i18n("Charging")
         return lost ? base + " · " + i18n("data from %1 ago", fmtAge(age)) : base
     }
 

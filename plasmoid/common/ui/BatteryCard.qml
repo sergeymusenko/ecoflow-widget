@@ -91,6 +91,7 @@ ColumnLayout {
             charging: card.m.charging
             low: card.m.low
             grey: card.m.lost
+            mono: card.m.monoBattery
             Layout.preferredWidth: card.u * 3.6
             Layout.preferredHeight: card.u * 6.2
         }

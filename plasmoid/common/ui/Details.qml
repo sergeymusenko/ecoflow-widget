@@ -70,14 +70,6 @@ ColumnLayout {
         Val { text: typeof details.d.cycles === "number" ? details.d.cycles : "—" }
     }
 
-    Text {
-        visible: !details.m.detailed && !!details.m.st.message
-        text: details.m.st.message || ""
-        color: Qt.rgba(details.fg.r, details.fg.g, details.fg.b, 0.6)
-        font.pixelSize: details.u * 0.8
-        wrapMode: Text.WordWrap
-        Layout.fillWidth: true
-    }
 
     Text {
         visible: details.m.fileOk && details.m.age >= 0

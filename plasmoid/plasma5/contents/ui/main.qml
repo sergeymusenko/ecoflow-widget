@@ -13,6 +13,7 @@ Item {
         lowLevel: plasmoid.configuration.lowLevel
         device: plasmoid.configuration.device
         notifyLow: plasmoid.configuration.notifyLow
+        monoBattery: plasmoid.configuration.batteryStyle === 1
         onLowBattery: notifier.send(soc)
     }
 

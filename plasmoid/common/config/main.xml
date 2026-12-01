@@ -13,6 +13,9 @@
     <entry name="batteryMode" type="Int">
       <default>0</default>
     </entry>
+    <entry name="batteryStyle" type="Int">
+      <default>0</default>
+    </entry>
     <entry name="notifyLow" type="Bool">
       <default>true</default>
     </entry>

@@ -4,9 +4,9 @@ A panel widget for **KDE Plasma 5 and 6** that shows the battery of an
 **EcoFlow River 2 / River 2 Pro / River 2 Max** power station. It talks to the station
 directly over **Bluetooth LE**, with no cloud and no Wi-Fi involved.
 
-* **Panel:** a battery glyph (left of the text, behind it, or hidden), the model name
-  and a large percentage. The percentage is in the text colour while charging, green on
-  battery and red below the warning level.
+* **Panel:** a battery glyph (left of the text, behind it, or hidden; colour or
+  monochrome), the model name and a large percentage. The percentage is in the text
+  colour while charging, green on battery and red below the warning level.
 * **Hover:** a card in the style of the EcoFlow app: percentage, time until empty or
   full, battery temperature.
 * **Click:** the same card plus details: AC, solar and car input, AC, USB-C, USB-A and
@@ -60,7 +60,9 @@ your home directory:
 | live state (tmpfs) | `$XDG_RUNTIME_DIR/ecoflow-river/devices.json` |
 | your settings | `~/.config/ecoflow-river/config.json` (only after `login`) |
 
-To upgrade, `git pull` and run `./install.sh` again.
+To upgrade, `git pull` and run `./install.sh` again. Your widget settings are kept.
+On Plasma 5, reload the panel afterwards to pick up the new widget code:
+`plasmashell --replace & disown` (or log out and back in).
 
 ## Two modes
 
@@ -70,10 +72,13 @@ The station broadcasts its battery percentage in its Bluetooth advertisement. Ri
 after installation the widget shows this number. It is read-only and never connects
 to the station.
 
-The advertisement also carries a flag that is set while charging (observed on a River 2
-Pro). The station refreshes it only when its percentage changes, so after plugging in or
-unplugging the indicator can lag by a few minutes. The percentage going up or down is
-used as a fallback.
+Charging or not is inferred from the percentage: falling means on battery, rising means
+charging, and until the first change it is assumed to be charging. The station only
+updates its broadcast when the percentage changes, so the indicator follows a few
+minutes after plugging in or unplugging.
+
+While the widget runs in this mode, its settings show a hint with the command to link
+the account. The hint disappears once full telemetry works.
 
 ### Full telemetry: link your EcoFlow account once
 
@@ -113,6 +118,21 @@ ecoflow-river only R621XXXXXXXXXXXX R601YYYYYYYYYYYY   # no arguments = track al
 systemctl --user restart ecoflow-river
 ```
 
+## Widget settings
+
+Right-click the widget and choose **Configure…**:
+
+| Setting | What it does |
+|---|---|
+| Station | Which station this widget shows, or the first one found |
+| Update every | 5 s to 10 min, default 1 min (see [Update rate](#update-rate)) |
+| Battery icon | Left of the text (default), behind the text, or hidden |
+| Battery style | Colour, or monochrome for black-and-white icon themes |
+| Show model name / Show battery percentage | Panel text. With both off, only the battery icon is shown |
+| Low battery warning, % | The percentage turns red below this level |
+| Show a notification | Desktop notification once the level is reached. It fires again only after the station has charged above the level |
+| Connection lost after, s | How long to wait past a missed update before the widget turns grey |
+
 ## Update rate
 
 Pick it in the widget settings (**Update every:**). The widget passes it to the service,
@@ -149,13 +169,13 @@ stay out of the way:
 
 | Situation | Widget shows |
 |---|---|
-| Bluetooth switched off / rfkill | "Bluetooth is off" with the last values, dimmed. It resumes on its own when Bluetooth comes back |
+| Bluetooth switched off / rfkill | "Bluetooth is off" with the last values in grey. It resumes on its own when Bluetooth comes back |
 | No adapter / bluetoothd stopped | "No Bluetooth adapter", as above |
-| Station out of range or busy with the phone | "Connection lost, retrying", then "Station not found", with the last values dimmed |
+| Station out of range or busy with the phone | "Connection lost, retrying", then "Station not found", with the last values in grey |
 | Service stopped or crashed | "Service is not running" |
 
-Last values stay visible for up to an hour, labelled with their age ("data from 5 min
-ago").
+The battery icon and the text turn black-and-white. The last values stay visible for up
+to an hour, labelled with their age ("data from 5 min ago").
 
 ## Commands
 

@@ -36,61 +36,95 @@ Item {
     readonly property bool percentOn: showPercent || (!showModel && batteryMode === 2)
     readonly property bool modelOn: showModel && !vertical
     readonly property real side: vertical ? width : height
-    readonly property bool behind: batteryMode === 1
+    readonly property bool noText: !modelOn && !percentOn
+    // "behind" with no text on top: a bright horizontal battery alone in a square
+    readonly property bool behind: batteryMode === 1 && !noText
+    readonly property bool lonelyBehind: batteryMode === 1 && noText
+    readonly property bool glyphLeft: batteryMode === 0
     readonly property real pad: Math.round(side * 0.12)
+    // never narrower than a square, so a lone battery icon keeps a normal footprint
+    readonly property real rowWidth: row.implicitWidth + (behind ? pad * 2 : 0)
 
-    implicitWidth: vertical ? side : row.implicitWidth + (behind ? pad * 2 : 0)
+    implicitWidth: vertical ? side : Math.max(side, rowWidth)
     implicitHeight: vertical ? column.implicitHeight : side
 
-    // text with an optional 1px shadow, for legibility over the battery fill
+    // text with an optional dark halo (outline + soft drop), readable over the battery
     component ShadowText: Item {
+        id: st
         property alias text: label.text
         property alias color: label.color
         property alias font: label.font
         property bool shadow: false
+        readonly property real r: Math.max(1, Math.round(label.font.pixelSize / 14))
         implicitWidth: label.implicitWidth
         implicitHeight: label.implicitHeight
-        Text {
-            visible: parent.shadow
-            x: 1
-            y: 1
-            text: label.text
-            font: label.font
-            color: Qt.rgba(0, 0, 0, 0.75)
+        Repeater {
+            model: st.shadow ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [2, 2]] : []
+            Text {
+                x: modelData[0] * st.r
+                y: modelData[1] * st.r
+                text: label.text
+                font: label.font
+                color: Qt.rgba(0, 0, 0, modelData[0] === 2 ? 0.45 : 0.8)
+            }
         }
         Text { id: label }
     }
 
     // ---- horizontal panel ---------------------------------------------------
     BatteryGlyph {
-        visible: !panel.vertical && panel.behind
+        visible: !panel.vertical && panel.lonelyBehind
         horizontal: true
-        anchors.verticalCenter: parent.verticalCenter
-        x: 0
-        width: panel.implicitWidth
-        height: panel.side * 0.78
+        readonly property real h0: Math.round(panel.side * 0.52)
+        x: Math.round((panel.width - width) / 2)
+        y: Math.round((panel.height - h0) / 2)   // top edge where centring puts it ...
+        width: Math.round(panel.side * 0.9)
+        height: h0 + 1                           // ... and 1 px taller downwards
         level: panel.m.soc
         charging: panel.m.charging
         low: panel.m.low
         grey: panel.m.lost
-        opacity: 0.85
+        mono: panel.m.monoBattery
+        boltOutline: false
+        twoTone: false
+    }
+
+    BatteryGlyph {
+        visible: !panel.vertical && panel.behind
+        horizontal: true
+        readonly property real h0: Math.round(panel.side * 0.78)
+        x: 0
+        y: Math.round((panel.height - h0) / 2)   // top edge where centring puts it ...
+        width: panel.rowWidth
+        height: h0 + 1                           // ... and 1 px taller downwards
+        level: panel.m.soc
+        charging: panel.m.charging
+        low: panel.m.low
+        grey: panel.m.lost
+        mono: panel.m.monoBattery
+        boltOutline: false
+        twoTone: false
+        faint: true
     }
 
     RowLayout {
         id: row
         visible: !panel.vertical
         anchors.verticalCenter: parent.verticalCenter
-        x: panel.behind ? panel.pad : 0
+        x: panel.behind ? panel.pad : Math.max(0, (panel.width - row.implicitWidth) / 2)
         spacing: Math.round(panel.side * 0.12)
 
         BatteryGlyph {
-            visible: panel.batteryMode === 0
+            visible: panel.glyphLeft
             level: panel.m.soc
             charging: panel.m.charging
             low: panel.m.low
             grey: panel.m.lost
-            Layout.preferredHeight: Math.round(panel.side * 0.6)
-            Layout.preferredWidth: Math.round(Layout.preferredHeight * 0.56)
+            mono: panel.m.monoBattery
+            boltOutline: false
+            twoTone: false
+            Layout.preferredHeight: Math.round(panel.side * 0.82)
+            Layout.preferredWidth: Math.round(Layout.preferredHeight * 0.55)
             Layout.alignment: Qt.AlignVCenter
         }
 
@@ -130,7 +164,10 @@ Item {
             charging: panel.m.charging
             low: panel.m.low
             grey: panel.m.lost
-            Layout.preferredWidth: Math.round(panel.side * 0.36)
+            mono: panel.m.monoBattery
+            boltOutline: false
+            twoTone: false
+            Layout.preferredWidth: Math.round(panel.side * 0.4)
             Layout.preferredHeight: Math.round(Layout.preferredWidth * 1.75)
             Layout.alignment: Qt.AlignHCenter
         }

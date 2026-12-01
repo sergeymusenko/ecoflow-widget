@@ -7,6 +7,7 @@ ConfigForm {
     property alias cfg_device: form.device
     property alias cfg_updateInterval: form.updateInterval
     property alias cfg_batteryMode: form.batteryMode
+    property alias cfg_batteryStyle: form.batteryStyle
     property alias cfg_notifyLow: form.notifyLow
     property alias cfg_showModel: form.showModel
     property alias cfg_showPercent: form.showPercent

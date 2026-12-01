@@ -11,6 +11,7 @@ Kirigami.FormLayout {
     property string device: ""
     property int updateInterval: 60
     property int batteryMode: 0
+    property int batteryStyle: 0
     property alias notifyLow: notifyLow.checked
     property alias showModel: showModel.checked
     property alias showPercent: showPercent.checked
@@ -18,31 +19,76 @@ Kirigami.FormLayout {
     property alias staleSeconds: staleSeconds.value
     property string devicesJson: ""
 
-    readonly property var choices: {
-        var list = [{ text: i18n("Automatic (first station found)"), value: "" }]
-        var seen = {}
+    // Combo boxes map index <-> value with plain arrays: ComboBox.indexOfValue()
+    // runs before the model is populated on Qt 5 and silently returns -1.
+    readonly property var deviceValues: {
+        var list = [""]
         try {
             var devs = JSON.parse(devicesJson).devices || []
-            for (var i = 0; i < devs.length; i++) {
-                list.push({ text: devs[i].model + "  ·  " + devs[i].serial, value: devs[i].serial })
-                seen[devs[i].serial] = true
-            }
+            for (var i = 0; i < devs.length; i++)
+                list.push(devs[i].serial)
         } catch (e) {
             // service not running yet: only "Automatic" and the saved choice
         }
-        if (device && !seen[device])
-            list.push({ text: i18n("%1 (not in range)", device), value: device })
+        if (device && list.indexOf(device) < 0)
+            list.push(device)
         return list
+    }
+    readonly property var deviceLabels: {
+        var names = {}
+        try {
+            var devs = JSON.parse(devicesJson).devices || []
+            for (var i = 0; i < devs.length; i++)
+                names[devs[i].serial] = devs[i].model + "  ·  " + devs[i].serial
+        } catch (e) {
+        }
+        return deviceValues.map(function (v) {
+            if (v === "")
+                return i18n("Automatic (first station found)")
+            return names[v] || i18n("%1 (not in range)", v)
+        })
+    }
+    readonly property var intervalValues: [5, 10, 15, 30, 60, 120, 300, 600]
+
+    // limited mode hint: no account linked, or the chosen station rejected it
+    readonly property string limitedHint: {
+        var all
+        try {
+            all = JSON.parse(devicesJson)
+        } catch (e) {
+            return ""
+        }
+        if (all.account_linked === false)
+            return i18n("Limited mode: battery level only. For power, time left and ports, link your EcoFlow app account once in a terminal:")
+        var devs = all.devices || []
+        for (var i = 0; i < devs.length; i++) {
+            if ((device === "" || devs[i].serial === device) && devs[i].status === "auth_error")
+                return i18n("Limited mode: the station %1 rejected the linked account (bound to another one?). Link the right account in a terminal:", devs[i].serial)
+            if (device === "" )
+                break
+        }
+        return ""
     }
 
     QQC2.ComboBox {
-        id: deviceBox
         Kirigami.FormData.label: i18n("Station:")
-        model: form.choices
-        textRole: "text"
-        valueRole: "value"
-        currentIndex: Math.max(0, indexOfValue(form.device))
-        onActivated: form.device = currentValue
+        model: form.deviceLabels
+        currentIndex: Math.max(0, form.deviceValues.indexOf(form.device))
+        onActivated: function (index) { form.device = form.deviceValues[index] }
+    }
+    QQC2.Label {
+        visible: form.limitedHint !== ""
+        text: form.limitedHint
+        wrapMode: Text.WordWrap
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+    }
+    QQC2.TextField {
+        visible: form.limitedHint !== ""
+        readOnly: true
+        text: "ecoflow-river login"
+        font.family: "monospace"
+        selectByMouse: true
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
     }
     QQC2.Label {
         text: i18n("Each widget can show its own station. Add the widget again for another one.")
@@ -52,22 +98,14 @@ Kirigami.FormLayout {
     }
 
     QQC2.ComboBox {
-        id: intervalBox
         Kirigami.FormData.label: i18n("Update every:")
-        textRole: "text"
-        valueRole: "value"
         model: [
-            { text: i18n("5 seconds (live)"), value: 5 },
-            { text: i18n("10 seconds (live)"), value: 10 },
-            { text: i18n("15 seconds (live)"), value: 15 },
-            { text: i18n("30 seconds"), value: 30 },
-            { text: i18n("1 minute"), value: 60 },
-            { text: i18n("2 minutes"), value: 120 },
-            { text: i18n("5 minutes"), value: 300 },
-            { text: i18n("10 minutes"), value: 600 }
+            i18n("5 seconds (live)"), i18n("10 seconds (live)"), i18n("15 seconds (live)"),
+            i18n("30 seconds"), i18n("1 minute"), i18n("2 minutes"),
+            i18n("5 minutes"), i18n("10 minutes")
         ]
-        currentIndex: Math.max(0, indexOfValue(form.updateInterval))
-        onActivated: form.updateInterval = currentValue
+        currentIndex: Math.max(0, form.intervalValues.indexOf(form.updateInterval))
+        onActivated: function (index) { form.updateInterval = form.intervalValues[index] }
     }
     QQC2.Label {
         text: i18n("Live keeps the Bluetooth link open: near real time, but uses more power and keeps the phone app from connecting over Bluetooth. Slower rates connect only briefly.")
@@ -79,17 +117,16 @@ Kirigami.FormLayout {
     Item { Kirigami.FormData.isSection: true }
 
     QQC2.ComboBox {
-        id: batteryBox
         Kirigami.FormData.label: i18n("Battery icon:")
-        textRole: "text"
-        valueRole: "value"
-        model: [
-            { text: i18n("Left of the text"), value: 0 },
-            { text: i18n("Behind the text"), value: 1 },
-            { text: i18n("Hidden"), value: 2 }
-        ]
-        currentIndex: Math.max(0, indexOfValue(form.batteryMode))
-        onActivated: form.batteryMode = currentValue
+        model: [i18n("Left of the text"), i18n("Behind the text"), i18n("Hidden")]
+        currentIndex: form.batteryMode
+        onActivated: function (index) { form.batteryMode = index }
+    }
+    QQC2.ComboBox {
+        Kirigami.FormData.label: i18n("Battery style:")
+        model: [i18n("Colour"), i18n("Monochrome (for black-and-white icon themes)")]
+        currentIndex: form.batteryStyle
+        onActivated: function (index) { form.batteryStyle = index }
     }
     QQC2.CheckBox {
         id: showModel

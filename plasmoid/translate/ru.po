@@ -22,9 +22,6 @@ msgstr "Разряжается, %1"
 msgid "Idle"
 msgstr "Простой"
 
-msgid "Battery level only (no account linked)"
-msgstr "Только заряд (аккаунт не привязан)"
-
 msgid "Searching for the station…"
 msgstr "Поиск станции…"
 
@@ -218,3 +215,21 @@ msgstr "%1: низкий заряд"
 
 msgid "%1% left. Connect the charger."
 msgstr "Осталось %1%. Подключи зарядку."
+
+msgid "Battery style:"
+msgstr "Отображение батареи:"
+
+msgid "Colour"
+msgstr "Цветная"
+
+msgid "Monochrome (for black-and-white icon themes)"
+msgstr "Чёрно-белая (для тем с монохромными значками)"
+
+msgid "On battery"
+msgstr "На батарее"
+
+msgid "Limited mode: battery level only. For power, time left and ports, link your EcoFlow app account once in a terminal:"
+msgstr "Упрощённый режим: только уровень заряда. Чтобы видеть мощность, время работы и порты, один раз привяжи аккаунт приложения EcoFlow в терминале:"
+
+msgid "Limited mode: the station %1 rejected the linked account (bound to another one?). Link the right account in a terminal:"
+msgstr "Упрощённый режим: станция %1 отклонила привязанный аккаунт (она привязана к другому?). Привяжи нужный аккаунт в терминале:"
