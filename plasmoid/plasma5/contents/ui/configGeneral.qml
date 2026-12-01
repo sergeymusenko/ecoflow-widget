@@ -11,6 +11,8 @@ ConfigForm {
     property alias cfg_notifyLow: form.notifyLow
     property alias cfg_showModel: form.showModel
     property alias cfg_showPercent: form.showPercent
+    property alias cfg_fontSize: form.fontSize
+    property alias cfg_fontBold: form.fontBold
     property alias cfg_lowLevel: form.lowLevel
     property alias cfg_staleSeconds: form.staleSeconds
 

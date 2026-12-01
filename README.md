@@ -129,6 +129,7 @@ Right-click the widget and choose **Configure…**:
 | Battery icon | Left of the text (default), behind the text, or hidden |
 | Battery style | Colour, or monochrome for black-and-white icon themes |
 | Show model name / Show battery percentage | Panel text. With both off, only the battery icon is shown |
+| Font size, pt / Bold | Font of the percentage when it is the only text on the panel (default: system font size, regular), so it lines up with other text widgets |
 | Low battery warning, % | The percentage turns red below this level |
 | Show a notification | Desktop notification once the level is reached. It fires again only after the station has charged above the level |
 | Connection lost after, s | How long to wait past a missed update before the widget turns grey |

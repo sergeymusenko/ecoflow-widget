@@ -100,6 +100,8 @@ Item {
             showModel: plasmoid.configuration.showModel
             showPercent: plasmoid.configuration.showPercent
             batteryMode: plasmoid.configuration.batteryMode
+            fontSize: plasmoid.configuration.fontSize
+            fontBold: plasmoid.configuration.fontBold
         }
     }
 

@@ -14,6 +14,8 @@ Item {
     property bool showModel: true
     property bool showPercent: true
     property int batteryMode: 0
+    property int fontSize: 0          // pt for single-line text; 0 = system font size
+    property bool fontBold: false
 
     readonly property color fg: Kirigami.Theme.textColor
     readonly property bool dark: {
@@ -37,6 +39,19 @@ Item {
     readonly property bool modelOn: showModel && !vertical
     readonly property real side: vertical ? width : height
     readonly property bool noText: !modelOn && !percentOn
+    // one line of text: use the system font like other panel text widgets, so sizes
+    // and baselines line up with neighbours; two lines are scaled to fit the panel
+    readonly property bool singleLine: percentOn && !modelOn
+    readonly property font lineFont: Qt.font({
+        family: Kirigami.Theme.defaultFont.family,
+        pointSize: fontSize > 0 ? fontSize : Kirigami.Theme.defaultFont.pointSize,
+        weight: fontBold ? Font.DemiBold : Font.Normal
+    })
+    readonly property font scaledFont: Qt.font({
+        family: Kirigami.Theme.defaultFont.family,
+        pixelSize: Math.max(10, Math.round(side * 0.44)),
+        weight: fontBold ? Font.DemiBold : Font.Normal
+    })
     // "behind" with no text on top: a bright horizontal battery alone in a square
     readonly property bool behind: batteryMode === 1 && !noText
     readonly property bool lonelyBehind: batteryMode === 1 && noText
@@ -138,6 +153,7 @@ Item {
                 shadow: panel.behind
                 text: panel.m.model
                 color: panel.behind && !panel.m.lost ? "white" : panel.modelColor
+                font.family: Kirigami.Theme.defaultFont.family
                 font.pixelSize: Math.max(8, Math.round(panel.side * (panel.percentOn ? 0.26 : 0.4)))
             }
             ShadowText {
@@ -145,8 +161,7 @@ Item {
                 shadow: panel.behind
                 text: panel.m.hasSoc ? panel.m.soc + "%" : "—"
                 color: panel.percentColor
-                font.pixelSize: Math.max(10, Math.round(panel.side * (panel.modelOn ? 0.44 : 0.56)))
-                font.weight: Font.DemiBold
+                font: panel.singleLine ? panel.lineFont : panel.scaledFont
             }
         }
     }

@@ -15,6 +15,10 @@ Kirigami.FormLayout {
     property alias notifyLow: notifyLow.checked
     property alias showModel: showModel.checked
     property alias showPercent: showPercent.checked
+    // 0 in the config means "system size"; the spin box shows the real number instead
+    property int fontSize: 0
+    readonly property int systemFontSize: Math.round(Kirigami.Theme.defaultFont.pointSize)
+    property alias fontBold: fontBold.checked
     property alias lowLevel: lowLevel.value
     property alias staleSeconds: staleSeconds.value
     property string devicesJson: ""
@@ -136,6 +140,24 @@ Kirigami.FormLayout {
     QQC2.CheckBox {
         id: showPercent
         text: i18n("Show battery percentage")
+    }
+    QQC2.SpinBox {
+        id: fontSizeBox
+        Kirigami.FormData.label: i18n("Font size, pt:")
+        from: 6
+        to: 48
+        value: form.fontSize > 0 ? form.fontSize : form.systemFontSize
+        onValueModified: form.fontSize = value
+    }
+    QQC2.CheckBox {
+        id: fontBold
+        text: i18n("Bold")
+    }
+    QQC2.Label {
+        text: i18n("Applies when only the percentage is shown, so it lines up with other text widgets in the panel.")
+        wrapMode: Text.WordWrap
+        opacity: 0.7
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
     }
     QQC2.SpinBox {
         id: lowLevel

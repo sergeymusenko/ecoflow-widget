@@ -233,3 +233,12 @@ msgstr "Упрощённый режим: только уровень заряд�
 
 msgid "Limited mode: the station %1 rejected the linked account (bound to another one?). Link the right account in a terminal:"
 msgstr "Упрощённый режим: станция %1 отклонила привязанный аккаунт (она привязана к другому?). Привяжи нужный аккаунт в терминале:"
+
+msgid "Font size, pt:"
+msgstr "Размер шрифта, pt:"
+
+msgid "Bold"
+msgstr "Жирный"
+
+msgid "Applies when only the percentage is shown, so it lines up with other text widgets in the panel."
+msgstr "Действует, когда показан только процент: так он выравнивается с другими текстовыми виджетами на панели."
