@@ -1,0 +1,13 @@
+[Unit]
+Description=EcoFlow River BLE monitor (feeds the Plasma widget)
+After=bluetooth.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/ecoflow-river/ecoflow-river run
+Restart=always
+RestartSec=20
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

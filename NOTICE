@@ -1,0 +1,16 @@
+ecoflow-widget (https://github.com/sergeymusenko/ecoflow-widget)
+Copyright (c) 2026 Sergey Musenko (MIT License, see LICENSE)
+
+This product includes material derived from ha-ef-ble
+(https://github.com/rabits/ha-ef-ble), Copyright the ha-ef-ble authors,
+licensed under the Apache License, Version 2.0:
+http://www.apache.org/licenses/LICENSE-2.0
+
+Derived files:
+  daemon/ecoflow_river/keydata.py   key table copied verbatim from eflib/keydata.py
+  daemon/ecoflow_river/protocol.py  frame/packet format, session key derivation and
+                                    authentication sequence, re-implemented from eflib
+  daemon/ecoflow_river/river2.py    heartbeat binary layouts from eflib/model
+
+These files were modified: rewritten for the Python standard library, reduced to
+the River 2 series, and adapted to a synchronous BlueZ D-Bus transport.

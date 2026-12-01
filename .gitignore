@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.mo
+# local reference screenshot of the vendor app, not ours to publish
+ecoflow-visual.jpg

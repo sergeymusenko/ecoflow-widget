@@ -1,0 +1,162 @@
+# EcoFlow River widget for KDE Plasma
+
+A panel widget for **KDE Plasma 5 and 6** that shows the battery of an
+**EcoFlow River 2 / River 2 Pro / River 2 Max** power station. It talks to the station
+directly over **Bluetooth LE**, with no cloud and no Wi-Fi involved.
+
+* **Panel:** a battery glyph, the model name and a large percentage.
+* **Hover:** a card in the style of the EcoFlow app: percentage, time until empty or
+  full, battery temperature.
+* **Click:** the same card plus details: AC, solar and car input, AC, USB-C, USB-A and
+  12 V output, charge limits, battery health and cycles.
+* Follows the light or dark Plasma theme.
+* **Several stations:** add the widget once per station and choose the station in its
+  settings.
+
+> Unofficial project, not affiliated with EcoFlow.
+
+## Requirements
+
+Nothing beyond what a stock KDE desktop already has:
+
+* KDE Plasma 5.24+ or 6.x
+* Bluetooth adapter with BLE (BlueZ)
+* `python3` with `python3-dbus` and `python3-gi`. These are preinstalled on Kubuntu,
+  KDE neon and Fedora KDE. The installer tells you the package names if they are
+  missing.
+
+No pip, no virtualenv, no compiled code and no downloads at install time. The BLE
+protocol and its crypto (AES and ECDH) are implemented in plain Python, readable in
+[`daemon/ecoflow_river/`](daemon/ecoflow_river/).
+
+## Install
+
+```sh
+git clone https://github.com/sergeymusenko/ecoflow-widget.git
+cd ecoflow-widget
+./install.sh
+```
+
+Then right-click the panel, choose **Add Widgets…** and pick **EcoFlow River Monitor**.
+On Plasma 5, if the widget is not in the list yet, log out and back in.
+
+The installer prints every command it runs. It needs no root and only writes into
+your home directory:
+
+| What | Where |
+|---|---|
+| service code | `~/.local/share/ecoflow-river/` |
+| `ecoflow-river` command | `~/.local/bin/ecoflow-river` (symlink) |
+| systemd **user** unit | `~/.config/systemd/user/ecoflow-river.service` |
+| widget | `~/.local/share/plasma/plasmoids/ecoflow.river.monitor/` |
+| live state (tmpfs) | `$XDG_RUNTIME_DIR/ecoflow-river/devices.json` |
+| your settings | `~/.config/ecoflow-river/config.json` (only after `login`) |
+
+To upgrade, `git pull` and run `./install.sh` again.
+
+## Two modes
+
+### Minimal: battery level only, no account
+
+The station broadcasts its battery percentage in its Bluetooth advertisement. Right
+after installation the widget shows this number. It is read-only and never connects
+to the station.
+
+### Full telemetry: link your EcoFlow account once
+
+Power in and out, time left, ports and temperature are only available over an
+authenticated BLE connection. The station accepts it only from the account it is bound
+to in the EcoFlow app, identified by a numeric **user ID**.
+
+```sh
+ecoflow-river login        # same e-mail and password as in the EcoFlow app
+systemctl --user restart ecoflow-river
+```
+
+`login` sends **one** HTTPS request to `api.ecoflow.com`, the same server the EcoFlow
+mobile app signs in to. It stores only the returned user ID in
+`~/.config/ecoflow-river/config.json` with mode 600. The password is not stored. After
+that everything is local Bluetooth. The code is about 20 lines in
+[`cli.py`](daemon/ecoflow_river/cli.py).
+
+* If you already know your user ID: `ecoflow-river set-user-id 1234567890`.
+* If your account is on the EU servers: `ecoflow-river login --server eu`.
+
+You can switch back to minimal mode at any time: delete `config.json` and restart the
+service.
+
+### Several stations nearby
+
+The service tracks every River 2 it hears and writes them all to `devices.json`. Each
+widget instance shows the station chosen in its settings (**Station:**), or the first
+one found.
+
+Stations bound to another account, such as a neighbour's, reject the login once. After
+that they are only shown in minimal mode and are not retried. To ignore everything
+except your own stations:
+
+```sh
+ecoflow-river only R621XXXXXXXXXXXX R601YYYYYYYYYYYY   # no arguments = track all again
+systemctl --user restart ecoflow-river
+```
+
+## Commands
+
+```
+ecoflow-river scan             list EcoFlow stations nearby
+ecoflow-river login            link the EcoFlow account (once)
+ecoflow-river set-user-id ID   same, without logging in
+ecoflow-river only [SERIAL..]  track only these stations
+ecoflow-river run [-v]         run in the foreground (what the service does)
+ecoflow-river status           print what the service currently sees
+```
+
+Logs: `journalctl --user -u ecoflow-river -f`
+
+## Troubleshooting
+
+* **"Station not found":** the station hides from scans while a phone is connected to
+  it over Bluetooth. Close the EcoFlow app, or let the app use Wi-Fi.
+* **"Authentication failed":** the user ID is not the account the station is bound to.
+  Run `ecoflow-river login` again with the right account or server.
+* **"Service is not running":** check `systemctl --user status ecoflow-river`.
+
+## Uninstall
+
+1. Remove the widget from the panel: right-click it and choose **Remove**.
+2. Run the uninstaller:
+
+```sh
+./uninstall.sh           # keeps ~/.config/ecoflow-river (your user ID)
+./uninstall.sh --purge   # removes it too
+```
+
+The uninstaller removes everything listed in the install table above: it stops the
+service (which also disconnects from the station) and deletes the unit, the program
+files, the command symlink, the widget package, the runtime state and, with
+`--purge`, the settings. It prints every command it runs.
+
+Two things the system keeps on its own, both harmless:
+
+* Plasma's compiled-QML cache in `~/.cache/plasmashell`, which it rebuilds itself.
+* BlueZ's record of devices it has seen, which it keeps for every Bluetooth device
+  nearby (`bluetoothctl remove <address>` clears it).
+
+## How it works
+
+```
+River 2 ──BLE──▶ ecoflow-river (systemd user service) ──▶ devices.json ──▶ widget(s)
+```
+
+The service runs on a single GLib loop and handles any number of stations. The widget is
+pure QML and only reads `devices.json`. The shared components in `plasmoid/common/` are
+used by both the Plasma 5 and the Plasma 6 package.
+
+## Credits and license
+
+MIT, see [LICENSE](LICENSE).
+
+The protocol knowledge (frame format, session key derivation, the key table,
+authentication and packet layouts) is ported from
+[rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble), Apache License 2.0. See
+[NOTICE](NOTICE).

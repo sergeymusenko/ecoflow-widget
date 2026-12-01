@@ -1,0 +1,11 @@
+#!/bin/sh
+# Launcher: runs the ecoflow_river package that sits next to this script
+# (works from the git checkout and from the installed copy alike).
+PYTHON="/usr/bin/python3"
+HERE=$(dirname "$(readlink -f "$0")")
+
+if [ -n "${ECOFLOW_PYTHON:-}" ]; then
+    PYTHON="$ECOFLOW_PYTHON"
+fi
+
+PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}" exec "$PYTHON" -m ecoflow_river "$@"

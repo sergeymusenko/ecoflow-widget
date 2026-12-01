@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Sergey Musenko"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Battery level and power flow of an EcoFlow River 2 power station over Bluetooth",
+        "Description[ru]": "Заряд и потоки мощности зарядной станции EcoFlow River 2 по Bluetooth",
+        "EnabledByDefault": true,
+        "Icon": "battery-070",
+        "Id": "ecoflow.river.monitor",
+        "License": "MIT",
+        "Name": "EcoFlow River Monitor",
+        "Name[ru]": "Монитор EcoFlow River",
+        "Version": "0.2.0",
+        "Website": "https://github.com/sergeymusenko/ecoflow-widget"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
