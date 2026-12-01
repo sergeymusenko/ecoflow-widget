@@ -10,8 +10,13 @@ QtObject {
     property var devices: []
     property bool fileOk: false
     property real now: Date.now() / 1000
-    property int staleSeconds: 30
+    property int staleSeconds: 30     // grace period after a missed update
     property int lowLevel: 20
+    property bool notifyLow: true
+
+    // emitted once when the battery drops to lowLevel while not charging
+    signal lowBattery(int soc)
+    property bool lowNotified: false
 
     property int fileUpdated: 0       // service heartbeat (top-level "updated")
     property string bluetooth: "on"   // on | off | missing, as seen by the service
@@ -27,7 +32,9 @@ QtObject {
     readonly property bool fresh: serviceAlive && bluetooth === "on" && age >= 0 && age <= staleLimit
     // last known values stay visible (dimmed, with their age) for up to an hour
     readonly property bool hasData: fileOk && age >= 0 && age < 3600
-    readonly property bool dim: hasData && !fresh
+    // connection lost (Bluetooth off, out of range, phone connected): last values
+    // stay visible, drawn in grey
+    readonly property bool lost: hasData && !fresh
     readonly property bool detailed: hasData && typeof d.in_w === "number"
 
     readonly property bool hasSoc: hasData && typeof d.soc === "number"
@@ -36,7 +43,10 @@ QtObject {
     readonly property int outW: detailed ? (d.out_w || 0) : 0
     readonly property int netW: inW - outW
     // "charging" and "time left" are only meaningful while the data is current
-    readonly property bool charging: fresh && detailed && inW > 0 && netW > 0
+    // with telemetry: input exceeds output; battery-level-only: the % is rising
+    // battery-level-only: the advertised charging flag, else the % rising
+    readonly property bool charging: fresh && (detailed ? (inW > 0 && netW > 0)
+                                                        : (typeof d.charging === "boolean" ? d.charging : d.trend === "up"))
     readonly property bool low: hasSoc && soc <= lowLevel && !charging
     readonly property int remainMin: {
         if (!fresh || !detailed)
@@ -73,7 +83,9 @@ QtObject {
             default:             base = st.message || i18n("Error")
             }
         }
-        return dim ? base + " · " + i18n("data from %1 ago", fmtAge(age)) : base
+        if (!detailed && fresh && st.status === "passive" && charging)
+            base = i18n("Charging")
+        return lost ? base + " · " + i18n("data from %1 ago", fmtAge(age)) : base
     }
 
     // theme icon name, used where a plain icon is needed (system tray, widget list)
@@ -113,6 +125,18 @@ QtObject {
             status: "waiting",
             updated: all.updated,
             message: all.error || (device ? i18n("Station %1 is not in range", device) : "")
+        }
+        checkLow()
+    }
+
+    function checkLow() {
+        if (!hasSoc || !fresh)
+            return
+        if (charging || soc > lowLevel + 2) {
+            lowNotified = false       // re-arm once charged a bit
+        } else if (notifyLow && soc <= lowLevel && !lowNotified) {
+            lowNotified = true
+            lowBattery(soc)
         }
     }
 

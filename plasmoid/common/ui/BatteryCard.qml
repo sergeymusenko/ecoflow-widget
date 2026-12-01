@@ -85,12 +85,12 @@ ColumnLayout {
     RowLayout {
         spacing: Math.round(card.u * 1.6)
         Layout.fillWidth: true
-        opacity: card.m.dim ? 0.45 : 1.0
 
         BatteryGlyph {
             level: card.m.soc
             charging: card.m.charging
             low: card.m.low
+            grey: card.m.lost
             Layout.preferredWidth: card.u * 3.6
             Layout.preferredHeight: card.u * 6.2
         }
@@ -105,7 +105,8 @@ ColumnLayout {
                 Text {
                     id: big
                     text: card.m.hasSoc ? card.m.soc : "—"
-                    color: card.m.low ? Kirigami.Theme.negativeTextColor : card.fg
+                    color: card.m.lost ? Kirigami.Theme.disabledTextColor
+                           : (card.m.low ? Kirigami.Theme.negativeTextColor : card.fg)
                     font.pixelSize: card.u * 3.6
                     font.weight: Font.Light
                 }

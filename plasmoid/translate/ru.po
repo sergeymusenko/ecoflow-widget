@@ -120,9 +120,6 @@ msgstr "Показывать процент заряда"
 msgid "Low battery warning, %:"
 msgstr "Предупреждать о низком заряде, %:"
 
-msgid "Data is stale after, s:"
-msgstr "Данные устаревают через, с:"
-
 msgid "Searching for stations…"
 msgstr "Поиск станций…"
 
@@ -191,3 +188,33 @@ msgstr "%1 мин"
 
 msgid "%1 h"
 msgstr "%1 ч"
+
+msgid "Battery icon:"
+msgstr "Значок батареи:"
+
+msgid "Left of the text"
+msgstr "Слева от текста"
+
+msgid "Behind the text"
+msgstr "На фоне под текстом"
+
+msgid "Hidden"
+msgstr "Не показывать"
+
+msgid "Show a notification"
+msgstr "Показывать уведомление"
+
+msgid "Connection lost after, s:"
+msgstr "Связь потеряна через, с:"
+
+msgid "How long to wait past a missed update before the widget turns grey (Bluetooth off, station out of range or busy with the phone)."
+msgstr "Сколько ждать после пропущенного обновления, прежде чем виджет станет серым (Bluetooth выключен, станция вне зоны или занята телефоном)."
+
+msgid "Charging"
+msgstr "Заряжается"
+
+msgid "%1: low battery"
+msgstr "%1: низкий заряд"
+
+msgid "%1% left. Connect the charger."
+msgstr "Осталось %1%. Подключи зарядку."

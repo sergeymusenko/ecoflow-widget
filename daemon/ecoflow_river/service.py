@@ -48,6 +48,7 @@ LOST_AFTER = 300          # not heard for this long -> "not_found"
 SCAN_MAX = 10             # longest scan burst
 TICK = 2                  # housekeeping period
 HEARTBEAT_WRITE = 60      # rewrite devices.json at least this often
+TREND_TTL = 20 * 60       # a % change older than this no longer tells the direction
 BT_RECHECK = 15           # while Bluetooth is off/missing, look again this often
 
 
@@ -85,9 +86,18 @@ class Station:
         self.link: Optional[Link] = None
         self.session: Optional[Session] = None
         self._timer: Optional[int] = None
+        self.last_soc = advert_soc(adv)
+        self.trend: Optional[str] = None     # "up" | "down" from the advertised %
+        self.trend_mono = 0.0
 
     # ----------------------------------------------------------- adverts
     def heard(self, adv: Advert) -> None:
+        soc = advert_soc(adv)
+        if soc is not None and self.last_soc is not None and soc != self.last_soc:
+            self.trend = "up" if soc > self.last_soc else "down"
+            self.trend_mono = time.monotonic()
+        if soc is not None:
+            self.last_soc = soc
         self.adv = adv
         self.seen_mono = time.monotonic()
         self.seen_wall = time.time()
@@ -266,7 +276,10 @@ class Station:
             if has_poll and self.polled_wall >= self.seen_wall:
                 data, updated = self.telemetry.data(), self.polled_wall
             else:
-                data, updated = {"soc": advert_soc(self.adv), "soc_source": "advert"}, self.seen_wall
+                trend = self.trend if time.monotonic() - self.trend_mono < TREND_TTL else None
+                data = {"soc": advert_soc(self.adv), "soc_source": "advert", "trend": trend,
+                        "charging": self.adv.charging}
+                updated = self.seen_wall
             valid = self.passive_interval
             status, message = "passive", ""
             if time.monotonic() - self.seen_mono > LOST_AFTER:

@@ -4,7 +4,9 @@ A panel widget for **KDE Plasma 5 and 6** that shows the battery of an
 **EcoFlow River 2 / River 2 Pro / River 2 Max** power station. It talks to the station
 directly over **Bluetooth LE**, with no cloud and no Wi-Fi involved.
 
-* **Panel:** a battery glyph, the model name and a large percentage.
+* **Panel:** a battery glyph (left of the text, behind it, or hidden), the model name
+  and a large percentage. The percentage is in the text colour while charging, green on
+  battery and red below the warning level.
 * **Hover:** a card in the style of the EcoFlow app: percentage, time until empty or
   full, battery temperature.
 * **Click:** the same card plus details: AC, solar and car input, AC, USB-C, USB-A and
@@ -14,8 +16,10 @@ directly over **Bluetooth LE**, with no cloud and no Wi-Fi involved.
   settings.
 * **Update rate per widget:** from 5 seconds (live) to 10 minutes, 1 minute by default.
 * **Light on the battery it watches:** see [Power use](#power-use).
+* **Low battery notification** at a level you choose.
 * **Survives lost links:** when Bluetooth is off or the station is out of range, the
-  widget says so and keeps the last known values, dimmed, with their age.
+  widget turns black-and-white, says why and keeps the last known values with their
+  age.
 
 > Unofficial project, not affiliated with EcoFlow.
 
@@ -65,6 +69,11 @@ To upgrade, `git pull` and run `./install.sh` again.
 The station broadcasts its battery percentage in its Bluetooth advertisement. Right
 after installation the widget shows this number. It is read-only and never connects
 to the station.
+
+The advertisement also carries a flag that is set while charging (observed on a River 2
+Pro). The station refreshes it only when its percentage changes, so after plugging in or
+unplugging the indicator can lag by a few minutes. The percentage going up or down is
+used as a fallback.
 
 ### Full telemetry: link your EcoFlow account once
 

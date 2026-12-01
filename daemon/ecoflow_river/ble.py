@@ -47,6 +47,12 @@ class Advert:
     def status_byte(self) -> Optional[int]:
         return self.mfr[17] if len(self.mfr) > 17 else None
 
+    @property
+    def charging(self) -> Optional[bool]:
+        """Bit 0x04 of the flags byte, observed set while charging on a River 2 Pro
+        (experimental). The station refreshes it only when its % changes."""
+        return bool(self.mfr[22] & 0x04) if len(self.mfr) > 22 else None
+
 
 def _advert(path: str, props: dict) -> Optional[Advert]:
     mfr = props.get("ManufacturerData", {}).get(dbus.UInt16(ECOFLOW_MFR_ID))

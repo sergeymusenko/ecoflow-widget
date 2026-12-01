@@ -10,6 +10,8 @@ Kirigami.FormLayout {
 
     property string device: ""
     property int updateInterval: 60
+    property int batteryMode: 0
+    property alias notifyLow: notifyLow.checked
     property alias showModel: showModel.checked
     property alias showPercent: showPercent.checked
     property alias lowLevel: lowLevel.value
@@ -76,6 +78,19 @@ Kirigami.FormLayout {
 
     Item { Kirigami.FormData.isSection: true }
 
+    QQC2.ComboBox {
+        id: batteryBox
+        Kirigami.FormData.label: i18n("Battery icon:")
+        textRole: "text"
+        valueRole: "value"
+        model: [
+            { text: i18n("Left of the text"), value: 0 },
+            { text: i18n("Behind the text"), value: 1 },
+            { text: i18n("Hidden"), value: 2 }
+        ]
+        currentIndex: Math.max(0, indexOfValue(form.batteryMode))
+        onActivated: form.batteryMode = currentValue
+    }
     QQC2.CheckBox {
         id: showModel
         Kirigami.FormData.label: i18n("Panel:")
@@ -91,10 +106,20 @@ Kirigami.FormLayout {
         from: 0
         to: 100
     }
+    QQC2.CheckBox {
+        id: notifyLow
+        text: i18n("Show a notification")
+    }
     QQC2.SpinBox {
         id: staleSeconds
-        Kirigami.FormData.label: i18n("Data is stale after, s:")
+        Kirigami.FormData.label: i18n("Connection lost after, s:")
         from: 5
-        to: 3600
+        to: 600
+    }
+    QQC2.Label {
+        text: i18n("How long to wait past a missed update before the widget turns grey (Bluetooth off, station out of range or busy with the phone).")
+        wrapMode: Text.WordWrap
+        opacity: 0.7
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
     }
 }

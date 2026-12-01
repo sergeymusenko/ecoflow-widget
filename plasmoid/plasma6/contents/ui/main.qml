@@ -14,6 +14,8 @@ PlasmoidItem {
         staleSeconds: Plasmoid.configuration.staleSeconds
         lowLevel: Plasmoid.configuration.lowLevel
         device: Plasmoid.configuration.device
+        notifyLow: Plasmoid.configuration.notifyLow
+        onLowBattery: notifier.send(soc)
     }
 
     P5Support.DataSource {
@@ -24,6 +26,23 @@ PlasmoidItem {
         onNewData: (sourceName, data) => eco.parse(data.stdout, data["exit code"])
     }
 
+
+    // Desktop notification for low battery (freedesktop D-Bus; notify-send as fallback).
+    P5Support.DataSource {
+        id: notifier
+        engine: "executable"
+        onNewData: (sourceName, data) => disconnectSource(sourceName)
+        function q(s) { return "'" + String(s).replace(/'/g, "") + "'" }
+        function send(soc) {
+            var title = i18n("%1: low battery", eco.model)
+            var body = i18n("%1% left. Connect the charger.", soc)
+            connectSource("gdbus call --session --dest org.freedesktop.Notifications"
+                + " --object-path /org/freedesktop/Notifications"
+                + " --method org.freedesktop.Notifications.Notify"
+                + " 'EcoFlow' 0 'battery-caution' " + q(title) + " " + q(body) + " '[]' '{}' 15000"
+                + " >/dev/null 2>&1 || notify-send -i battery-caution " + q(title) + " " + q(body))
+        }
+    }
 
     // Tell the service how often this widget wants fresh data (per station when one is chosen).
     P5Support.DataSource {
@@ -81,6 +100,7 @@ PlasmoidItem {
             vertical: parent.vertical
             showModel: Plasmoid.configuration.showModel
             showPercent: Plasmoid.configuration.showPercent
+            batteryMode: Plasmoid.configuration.batteryMode
         }
     }
 
