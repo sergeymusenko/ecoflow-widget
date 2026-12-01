@@ -16,17 +16,31 @@ Item {
 
     PlasmaCore.DataSource {
         engine: "executable"
-        interval: 2000
+        // the file changes at most every update interval; read it a bit more often
+        interval: Math.max(5, Math.min(plasmoid.configuration.updateInterval, 30)) * 1000
         connectedSources: [eco.command()]
         onNewData: eco.parse(data.stdout, data["exit code"])
     }
 
-    Timer {
-        interval: 5000
-        running: true
-        repeat: true
-        onTriggered: eco.now = Date.now() / 1000
+
+    // Tell the service how often this widget wants fresh data (per station when one is chosen).
+    PlasmaCore.DataSource {
+        id: applier
+        engine: "executable"
+        onNewData: disconnectSource(sourceName)
+        function apply() {
+            var cmd = '"$HOME/.local/bin/ecoflow-river" interval ' + plasmoid.configuration.updateInterval
+            if (plasmoid.configuration.device)
+                cmd += " --station '" + plasmoid.configuration.device.replace(/[^A-Za-z0-9]/g, "") + "'"
+            connectSource(cmd + " >/dev/null 2>&1")
+        }
     }
+    Connections {
+        target: plasmoid.configuration
+        function onUpdateIntervalChanged() { applier.apply() }
+        function onDeviceChanged() { applier.apply() }
+    }
+    Component.onCompleted: applier.apply()
 
     Plasmoid.icon: eco.iconName
     Plasmoid.status: eco.low ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.ActiveStatus

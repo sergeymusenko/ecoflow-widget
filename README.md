@@ -12,6 +12,10 @@ directly over **Bluetooth LE**, with no cloud and no Wi-Fi involved.
 * Follows the light or dark Plasma theme.
 * **Several stations:** add the widget once per station and choose the station in its
   settings.
+* **Update rate per widget:** from 5 seconds (live) to 10 minutes, 1 minute by default.
+* **Light on the battery it watches:** see [Power use](#power-use).
+* **Survives lost links:** when Bluetooth is off or the station is out of range, the
+  widget says so and keeps the last known values, dimmed, with their age.
 
 > Unofficial project, not affiliated with EcoFlow.
 
@@ -100,6 +104,50 @@ ecoflow-river only R621XXXXXXXXXXXX R601YYYYYYYYYYYY   # no arguments = track al
 systemctl --user restart ecoflow-river
 ```
 
+## Update rate
+
+Pick it in the widget settings (**Update every:**). The widget passes it to the service,
+which applies it within seconds. When a station is chosen, the rate applies to that
+station only.
+
+* **5 to 15 seconds ("live"):** the Bluetooth link stays open and data is published at
+  that rate. This is near real time, but uses more power, and the phone app cannot
+  connect over Bluetooth meanwhile.
+* **30 seconds to 10 minutes:** the service connects, reads one complete set of
+  telemetry (a few seconds) and disconnects. The radio is idle in between and the
+  station stays free for the phone.
+
+From the terminal: `ecoflow-river interval 60 [--station SERIAL]`.
+
+## Power use
+
+The computer usually runs from the very station it monitors, so the service is built to
+stay out of the way:
+
+* **Brief polls by default:** connect, read, disconnect. There is no permanent BLE link
+  unless you pick a live rate.
+* **Short scans, only when needed:** a scan starts only when a station is due for an
+  update, and it stops as soon as the station is heard, typically after 1 to 2 seconds.
+  Minimal mode refreshes no more often than every 30 seconds.
+* **Few wake-ups:** the service ticks every 2 seconds and only listens to Bluetooth
+  D-Bus signals while it is scanning.
+* **Writes only on change:** `devices.json` (on tmpfs, so RAM only) is rewritten only
+  when something changes, plus a heartbeat once a minute.
+* **The widget reads the file at most every 5 to 30 seconds,** depending on the update
+  rate.
+
+## When the link is lost
+
+| Situation | Widget shows |
+|---|---|
+| Bluetooth switched off / rfkill | "Bluetooth is off" with the last values, dimmed. It resumes on its own when Bluetooth comes back |
+| No adapter / bluetoothd stopped | "No Bluetooth adapter", as above |
+| Station out of range or busy with the phone | "Connection lost, retrying", then "Station not found", with the last values dimmed |
+| Service stopped or crashed | "Service is not running" |
+
+Last values stay visible for up to an hour, labelled with their age ("data from 5 min
+ago").
+
 ## Commands
 
 ```
@@ -107,6 +155,7 @@ ecoflow-river scan             list EcoFlow stations nearby
 ecoflow-river login            link the EcoFlow account (once)
 ecoflow-river set-user-id ID   same, without logging in
 ecoflow-river only [SERIAL..]  track only these stations
+ecoflow-river interval N [--station SERIAL]   update every N seconds (5..600)
 ecoflow-river run [-v]         run in the foreground (what the service does)
 ecoflow-river status           print what the service currently sees
 ```

@@ -4,6 +4,7 @@ import org.kde.plasma.plasma5support as P5Support
 
 KCM.SimpleKCM {
     property alias cfg_device: form.device
+    property alias cfg_updateInterval: form.updateInterval
     property alias cfg_showModel: form.showModel
     property alias cfg_showPercent: form.showPercent
     property alias cfg_lowLevel: form.lowLevel

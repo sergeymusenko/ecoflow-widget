@@ -80,6 +80,27 @@ class Bluez:
     def iface(self, path: str, name: str) -> dbus.Interface:
         return dbus.Interface(self.bus.get_object(BLUEZ, path), name)
 
+    def adapter_state(self) -> str:
+        """'on', 'off' (adapter present but powered down / rfkill) or 'missing'."""
+        try:
+            objects = self.objects()
+        except dbus.DBusException:
+            return "missing"          # bluetoothd is not running
+        state = "missing"
+        for ifaces in objects.values():
+            if ADAPTER in ifaces:
+                if ifaces[ADAPTER].get("Powered"):
+                    return "on"
+                state = "off"
+        return state
+
+    def on_adapter_change(self, callback: Callable[[], None]) -> None:
+        """Call back when any adapter is powered on/off (a rare, adapter-only signal)."""
+        def changed(iface, props, invalidated):
+            if "Powered" in props:
+                callback()
+        self.bus.add_signal_receiver(changed, "PropertiesChanged", PROPS, BLUEZ, arg0=ADAPTER)
+
     def adapter_path(self) -> str:
         for path, ifaces in self.objects().items():
             if ADAPTER in ifaces and ifaces[ADAPTER].get("Powered"):
@@ -88,17 +109,19 @@ class Bluez:
 
 
 class Scanner:
-    """Turns LE discovery on and off and reports EcoFlow advertisements."""
+    """Turns LE discovery on and off and reports EcoFlow advertisements.
+
+    D-Bus signals are only subscribed while scanning, so between scans the
+    process is not woken up by other Bluetooth devices nearby.
+    """
 
     def __init__(self, bz: Bluez, on_advert: Callable[[Advert], None]) -> None:
         self.bz = bz
         self.on_advert = on_advert
         self._cache: Dict[str, dict] = {}
         self._adapter: Optional[dbus.Interface] = None
+        self._receivers: List = []
         self.active = False
-        bz.bus.add_signal_receiver(self._on_added, "InterfacesAdded", OBJ_MANAGER, BLUEZ, "/")
-        bz.bus.add_signal_receiver(self._on_changed, "PropertiesChanged", PROPS, BLUEZ,
-                                   path_keyword="path", arg0=DEVICE)
 
     def _consider(self, path: str) -> None:
         adv = _advert(path, self._cache[path])
@@ -108,38 +131,51 @@ class Scanner:
     def _on_added(self, path, ifaces):
         if DEVICE in ifaces:
             self._cache[str(path)] = dict(ifaces[DEVICE])
-            if self.active:
-                self._consider(str(path))
+            self._consider(str(path))
 
     def _on_changed(self, iface, changed, invalidated, path=None):
-        if path is None:
+        if path is None or not ("ManufacturerData" in changed or "RSSI" in changed):
             return
         path = str(path)
-        self._cache.setdefault(path, {}).update(changed)
-        if self.active and ("ManufacturerData" in changed or "RSSI" in changed):
-            if "Address" not in self._cache[path]:
-                try:
-                    self._cache[path].update(self.bz.iface(path, PROPS).GetAll(DEVICE))
-                except dbus.DBusException:
-                    return
-            self._consider(path)
+        entry = self._cache.setdefault(path, {})
+        entry.update(changed)
+        if "Address" not in entry:
+            try:
+                entry.update(self.bz.iface(path, PROPS).GetAll(DEVICE))
+            except dbus.DBusException:
+                return
+        self._consider(path)
 
     def start(self) -> None:
         if self.active:
             return
+        self._cache.clear()   # cached ManufacturerData from earlier scans may be stale
+        self._receivers = [
+            self.bz.bus.add_signal_receiver(self._on_added, "InterfacesAdded",
+                                            OBJ_MANAGER, BLUEZ, "/"),
+            self.bz.bus.add_signal_receiver(self._on_changed, "PropertiesChanged", PROPS, BLUEZ,
+                                            path_keyword="path", arg0=DEVICE),
+        ]
         try:
             self._adapter = self.bz.iface(self.bz.adapter_path(), ADAPTER)
             self._adapter.SetDiscoveryFilter({"Transport": "le", "DuplicateData": dbus.Boolean(True)})
             self._adapter.StartDiscovery()
-        except dbus.DBusException as e:
-            if "InProgress" not in e.get_dbus_name():
+        except (dbus.DBusException, BleError) as e:
+            if not (isinstance(e, dbus.DBusException) and "InProgress" in e.get_dbus_name()):
+                self._drop_receivers()
                 raise BleError(_dbus_error(e)) from e
         self.active = True
+
+    def _drop_receivers(self) -> None:
+        for r in self._receivers:
+            r.remove()
+        self._receivers = []
 
     def stop(self) -> None:
         if not self.active:
             return
         self.active = False
+        self._drop_receivers()
         try:
             if self._adapter is not None:
                 self._adapter.StopDiscovery()

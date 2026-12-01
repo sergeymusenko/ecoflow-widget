@@ -140,3 +140,54 @@ msgstr "Станция:"
 
 msgid "Each widget can show its own station. Add the widget again for another one."
 msgstr "Каждый виджет показывает свою станцию. Для второй станции добавь виджет ещё раз."
+
+msgid "Update every:"
+msgstr "Обновлять каждые:"
+
+msgid "5 seconds (live)"
+msgstr "5 секунд (онлайн)"
+
+msgid "10 seconds (live)"
+msgstr "10 секунд (онлайн)"
+
+msgid "15 seconds (live)"
+msgstr "15 секунд (онлайн)"
+
+msgid "30 seconds"
+msgstr "30 секунд"
+
+msgid "1 minute"
+msgstr "1 минуту"
+
+msgid "2 minutes"
+msgstr "2 минуты"
+
+msgid "5 minutes"
+msgstr "5 минут"
+
+msgid "10 minutes"
+msgstr "10 минут"
+
+msgid "Live keeps the Bluetooth link open: near real time, but uses more power and keeps the phone app from connecting over Bluetooth. Slower rates connect only briefly."
+msgstr "Онлайн держит Bluetooth-соединение открытым: почти реальное время, но больше расход энергии, и приложение на телефоне не сможет подключиться по Bluetooth. При более редком обновлении связь устанавливается ненадолго."
+
+msgid "Bluetooth is off"
+msgstr "Bluetooth выключен"
+
+msgid "No Bluetooth adapter"
+msgstr "Нет Bluetooth-адаптера"
+
+msgid "Waiting for data"
+msgstr "Ожидание данных"
+
+msgid "data from %1 ago"
+msgstr "данные %1 назад"
+
+msgid "%1 s"
+msgstr "%1 с"
+
+msgid "%1 min"
+msgstr "%1 мин"
+
+msgid "%1 h"
+msgstr "%1 ч"

@@ -9,6 +9,7 @@ Kirigami.FormLayout {
     id: form
 
     property string device: ""
+    property int updateInterval: 60
     property alias showModel: showModel.checked
     property alias showPercent: showPercent.checked
     property alias lowLevel: lowLevel.value
@@ -43,6 +44,31 @@ Kirigami.FormLayout {
     }
     QQC2.Label {
         text: i18n("Each widget can show its own station. Add the widget again for another one.")
+        wrapMode: Text.WordWrap
+        opacity: 0.7
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+    }
+
+    QQC2.ComboBox {
+        id: intervalBox
+        Kirigami.FormData.label: i18n("Update every:")
+        textRole: "text"
+        valueRole: "value"
+        model: [
+            { text: i18n("5 seconds (live)"), value: 5 },
+            { text: i18n("10 seconds (live)"), value: 10 },
+            { text: i18n("15 seconds (live)"), value: 15 },
+            { text: i18n("30 seconds"), value: 30 },
+            { text: i18n("1 minute"), value: 60 },
+            { text: i18n("2 minutes"), value: 120 },
+            { text: i18n("5 minutes"), value: 300 },
+            { text: i18n("10 minutes"), value: 600 }
+        ]
+        currentIndex: Math.max(0, indexOfValue(form.updateInterval))
+        onActivated: form.updateInterval = currentValue
+    }
+    QQC2.Label {
+        text: i18n("Live keeps the Bluetooth link open: near real time, but uses more power and keeps the phone app from connecting over Bluetooth. Slower rates connect only briefly.")
         wrapMode: Text.WordWrap
         opacity: 0.7
         Layout.maximumWidth: Kirigami.Units.gridUnit * 22

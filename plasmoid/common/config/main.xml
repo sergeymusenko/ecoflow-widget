@@ -7,6 +7,9 @@
     <entry name="device" type="String">
       <default></default>
     </entry>
+    <entry name="updateInterval" type="Int">
+      <default>60</default>
+    </entry>
     <entry name="showModel" type="Bool">
       <default>true</default>
     </entry>

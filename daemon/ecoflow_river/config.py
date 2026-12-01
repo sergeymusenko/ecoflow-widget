@@ -49,6 +49,14 @@ def load_config() -> Dict[str, Any]:
         return {}
 
 
+def config_stamp() -> float:
+    """Modification time of the config file (0 if missing), for cheap change checks."""
+    try:
+        return CONFIG_FILE.stat().st_mtime
+    except FileNotFoundError:
+        return 0.0
+
+
 def save_config(cfg: Dict[str, Any]) -> None:
     # user_id lets anyone nearby talk to the station: keep it private
     write_json_atomic(CONFIG_FILE, cfg, mode=0o600)

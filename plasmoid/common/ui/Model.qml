@@ -13,24 +13,33 @@ QtObject {
     property int staleSeconds: 30
     property int lowLevel: 20
 
+    property int fileUpdated: 0       // service heartbeat (top-level "updated")
+    property string bluetooth: "on"   // on | off | missing, as seen by the service
+
     // ---- derived ------------------------------------------------------------
     readonly property var d: st.data || ({})
     readonly property int age: st.updated ? Math.max(0, Math.round(now - st.updated)) : -1
     readonly property bool passive: d.soc_source === "advert"
-    // advertisement-only updates come every ~30 s, allow for that
-    readonly property int staleLimit: staleSeconds + (passive ? 60 : 0)
-    readonly property bool fresh: fileOk && age >= 0 && age <= staleLimit
-    readonly property bool detailed: fresh && st.status === "connected"
+    // the service rewrites the file at least every 60 s while it runs
+    readonly property bool serviceAlive: fileOk && now - fileUpdated < 150
+    // the service says when its next update is due (poll interval); allow for that
+    readonly property int staleLimit: staleSeconds + (st.valid_for || 0)
+    readonly property bool fresh: serviceAlive && bluetooth === "on" && age >= 0 && age <= staleLimit
+    // last known values stay visible (dimmed, with their age) for up to an hour
+    readonly property bool hasData: fileOk && age >= 0 && age < 3600
+    readonly property bool dim: hasData && !fresh
+    readonly property bool detailed: hasData && typeof d.in_w === "number"
 
-    readonly property bool hasSoc: fresh && typeof d.soc === "number"
+    readonly property bool hasSoc: hasData && typeof d.soc === "number"
     readonly property int soc: hasSoc ? Math.round(d.soc) : -1
     readonly property int inW: detailed ? (d.in_w || 0) : 0
     readonly property int outW: detailed ? (d.out_w || 0) : 0
     readonly property int netW: inW - outW
-    readonly property bool charging: detailed && inW > 0 && netW > 0
+    // "charging" and "time left" are only meaningful while the data is current
+    readonly property bool charging: fresh && detailed && inW > 0 && netW > 0
     readonly property bool low: hasSoc && soc <= lowLevel && !charging
     readonly property int remainMin: {
-        if (!detailed)
+        if (!fresh || !detailed)
             return -1
         var v = charging ? d.chg_remain_min : d.dsg_remain_min
         return (typeof v === "number" && v > 0 && v < 5999) ? v : -1
@@ -38,24 +47,33 @@ QtObject {
     readonly property string model: st.model || "EcoFlow"
 
     readonly property string statusText: {
-        if (!fileOk)
-            return i18n("Service is not running")
-        if (!fresh)
-            return i18n("No fresh data (%1 s)", age)
-        switch (st.status) {
-        case "connected":
-            if (charging)
-                return i18n("Charging, %1", fmtW(inW))
-            return outW > 0 ? i18n("Discharging, %1", fmtW(outW)) : i18n("Idle")
-        case "passive":      return i18n("Battery level only (no account linked)")
-        case "waiting":      return st.message || i18n("Searching for stations…")
-        case "searching":    return i18n("Searching for the station…")
-        case "connecting":   return i18n("Connecting…")
-        case "not_found":    return i18n("Station not found")
-        case "auth_error":   return i18n("Authentication failed")
-        case "disconnected": return i18n("Connection lost, retrying")
-        default:             return st.message || i18n("Error")
+        var base
+        if (!fileOk || !serviceAlive)
+            base = i18n("Service is not running")
+        else if (bluetooth === "off")
+            base = i18n("Bluetooth is off")
+        else if (bluetooth === "missing")
+            base = i18n("No Bluetooth adapter")
+        else {
+            switch (st.status) {
+            case "online":
+                if (!fresh)
+                    base = i18n("Waiting for data")
+                else if (charging)
+                    base = i18n("Charging, %1", fmtW(inW))
+                else
+                    base = outW > 0 ? i18n("Discharging, %1", fmtW(outW)) : i18n("Idle")
+                break
+            case "passive":      base = i18n("Battery level only (no account linked)"); break
+            case "waiting":      base = st.message || i18n("Searching for stations…"); break
+            case "connecting":   base = i18n("Connecting…"); break
+            case "not_found":    base = i18n("Station not found"); break
+            case "auth_error":   base = i18n("Authentication failed"); break
+            case "disconnected": base = i18n("Connection lost, retrying"); break
+            default:             base = st.message || i18n("Error")
+            }
         }
+        return dim ? base + " · " + i18n("data from %1 ago", fmtAge(age)) : base
     }
 
     // theme icon name, used where a plain icon is needed (system tray, widget list)
@@ -88,6 +106,8 @@ QtObject {
             return
         }
         fileOk = true
+        fileUpdated = all.updated || 0
+        bluetooth = all.bluetooth || "on"
         devices = all.devices || []
         st = pick(devices) || {
             status: "waiting",
@@ -104,8 +124,8 @@ QtObject {
                     return list[i]
             return null
         }
-        for (i = 0; i < list.length; i++)     // prefer one we are connected to
-            if (list[i].status === "connected")
+        for (i = 0; i < list.length; i++)     // prefer one with full telemetry
+            if (list[i].status === "online")
                 return list[i]
         return list.length > 0 ? list[0] : null
     }
@@ -121,6 +141,13 @@ QtObject {
         if (min < 0)
             return "—"
         return i18n("%1 h %2 min", Math.floor(min / 60), pad2(min % 60))
+    }
+    function fmtAge(sec) {
+        if (sec < 60)
+            return i18n("%1 s", sec)
+        if (sec < 3600)
+            return i18n("%1 min", Math.round(sec / 60))
+        return i18n("%1 h", Math.round(sec / 3600))
     }
     function fmtOnOff(v) {
         return v === true ? i18n("on") : (v === false ? i18n("off") : "—")

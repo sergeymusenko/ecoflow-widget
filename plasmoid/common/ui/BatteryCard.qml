@@ -85,6 +85,7 @@ ColumnLayout {
     RowLayout {
         spacing: Math.round(card.u * 1.6)
         Layout.fillWidth: true
+        opacity: card.m.dim ? 0.45 : 1.0
 
         BatteryGlyph {
             level: card.m.soc

@@ -78,23 +78,38 @@ class River2:
         self.serial = serial
         self.model = MODELS.get(serial[:4], "River 2")
         self.raw: Dict[str, Any] = {}
+        self.seen: set = set()      # heartbeat kinds received since reset_seen()
+
+    # PD carries power totals, EMS time left, BMS soc/temperature: enough to show
+    CORE = {"pd", "ems", "bms"}
+    ALL = CORE | {"inv", "mppt"}
+
+    def reset_seen(self) -> None:
+        self.seen = set()
+
+    def has_core(self) -> bool:
+        return self.CORE <= self.seen
+
+    def has_all(self) -> bool:
+        return self.ALL <= self.seen
 
     def feed(self, p: Packet) -> bool:
         key = (p.src, p.cmd_set, p.cmd_id)
-        layout: Optional[Layout] = None
+        kind, layout = "", None  # type: str, Optional[Layout]
         if key == (0x02, 0x20, 0x02):
-            layout = PD
+            kind, layout = "pd", PD
         elif key == (0x03, 0x20, 0x02):
-            layout = EMS
+            kind, layout = "ems", EMS
         elif key == (0x03, 0x20, 0x32):
-            layout = BMS
+            kind, layout = "bms", BMS
         elif p.src == 0x04 and p.cmd_id == 0x02:
-            layout = INV
+            kind, layout = "inv", INV
         elif key == (0x05, 0x20, 0x02):
-            layout = MPPT
+            kind, layout = "mppt", MPPT
         if layout is None:
             return False
         self.raw.update(unpack(layout, p.payload))
+        self.seen.add(kind)
         return True
 
     def data(self) -> Dict[str, Any]:

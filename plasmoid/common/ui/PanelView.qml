@@ -15,6 +15,9 @@ Item {
     // the shorter side of the panel drives all sizes
     readonly property real side: vertical ? width : height
 
+    // stale data (Bluetooth off, station gone): keep the last value, dimmed
+    opacity: m.dim ? 0.45 : 1.0
+
     implicitWidth: vertical ? side : row.implicitWidth
     implicitHeight: vertical ? column.implicitHeight : side
 

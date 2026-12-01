@@ -34,6 +34,7 @@ ColumnLayout {
 
     GridLayout {
         visible: details.m.detailed
+        opacity: details.m.dim ? 0.45 : 1.0
         columns: 2
         rowSpacing: Math.round(details.u * 0.15)
         columnSpacing: details.u

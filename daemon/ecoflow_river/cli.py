@@ -105,6 +105,23 @@ def cmd_only(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_interval(args: argparse.Namespace) -> int:
+    if not 5 <= args.seconds <= 600:
+        print("interval must be 5..600 seconds", file=sys.stderr)
+        return 1
+    cfg = load_config()
+    new = dict(cfg)
+    if args.station:
+        new["intervals"] = dict(cfg.get("intervals", {}), **{args.station: args.seconds})
+    else:
+        new["interval"] = args.seconds
+    if new != cfg:          # unchanged config keeps its mtime: the service is not poked
+        save_config(new)
+    where = args.station or "all stations"
+    print(f"Update interval for {where}: {args.seconds}s (the service applies it within seconds)")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     from .service import run
 
@@ -144,6 +161,11 @@ def main() -> None:
     s = sub.add_parser("only", help="track only these serials (no arguments = all in range)")
     s.add_argument("serials", nargs="*")
     s.set_defaults(func=cmd_only)
+
+    s = sub.add_parser("interval", help="seconds between updates, 5..600 (default 60)")
+    s.add_argument("seconds", type=int)
+    s.add_argument("--station", help="only for this serial number")
+    s.set_defaults(func=cmd_interval)
 
     s = sub.add_parser("run", help="run the monitor (what the systemd service does)")
     s.set_defaults(func=cmd_run)
