@@ -15,6 +15,7 @@ Item {
     property bool mono: false       // theme text colour only (monochrome tray themes)
     property bool faint: false      // behind text: translucent gradient fill, quiet shell
     property bool boltOutline: true // contrasting edge on the bolt (off for tiny panel icons)
+    property bool slimBolt: false   // small panel icon: narrower bolt with a 1 px outline
     property bool twoTone: false    // true: bolt colour follows the fill edge; false: solid black
 
     readonly property color fg: Kirigami.Theme.textColor
@@ -103,15 +104,15 @@ Item {
             anchors.centerIn: parent
             // large enough to read on a small panel icon
             // panel icons (no outline) get a slimmer bolt; the card keeps the wide one
-            width: glyph.horizontal ? shell.height * (glyph.boltOutline ? 0.62 : 0.46)
-                                    : shell.width * (glyph.boltOutline ? 0.78 : 0.58)
+            width: glyph.horizontal ? shell.height * (glyph.slimBolt ? 0.46 : 0.62)
+                                    : shell.width * (glyph.slimBolt ? 0.58 : 0.78)
             height: glyph.horizontal ? shell.height * 0.92 : Math.min(shell.height * 0.6, width * 1.6)
             // Two-tone: black where the bolt sits over the coloured fill, theme text colour
             // where it sits over the empty part, so it stays visible at any level.
             onPaint: {
                 var c = getContext("2d")
                 c.reset()
-                c.lineWidth = Math.max(1.5, width * 0.1)
+                c.lineWidth = glyph.slimBolt ? 1 : Math.max(1.5, width * 0.1)
                 c.lineJoin = "round"
 
                 // the fill's rectangle in this canvas' coordinates
@@ -127,7 +128,13 @@ Item {
                     [0, 0, width, height, fg, glyph.dark ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.8)"]
                 ]
                 if (!glyph.twoTone)   // small panel icon: one solid black bolt, no clipping
-                    parts = [[0, 0, width, height, "#000000", "rgba(255,255,255,0.6)"]]
+                    // bolt contrasts with the fill, its outline with the bolt:
+                    // colour fill -> black bolt, light edge; monochrome fill (= text
+                    // colour) -> bolt in the background colour, edge in the text colour
+                    parts = [[0, 0, width, height,
+                              glyph.mono ? Kirigami.Theme.backgroundColor : "#000000",
+                              glyph.mono ? Kirigami.Theme.textColor
+                                         : (glyph.slimBolt ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.6)")]]
                 for (var i = 0; i < parts.length; i++) {
                     var p = parts[i]
                     c.save()
@@ -167,6 +174,7 @@ Item {
                 function onBoltOutlineChanged() { bolt.requestPaint() }
                 function onMonoChanged() { bolt.requestPaint() }
                 function onTwoToneChanged() { bolt.requestPaint() }
+                function onSlimBoltChanged() { bolt.requestPaint() }
             }
         }
     }

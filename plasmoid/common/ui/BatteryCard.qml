@@ -126,6 +126,12 @@ ColumnLayout {
                 ClockIcon { Layout.alignment: Qt.AlignVCenter }
                 Row {
                     visible: card.m.remainMin >= 0
+                    Unit {
+                        // estimated from the % trend, not reported by the station
+                        visible: card.m.remainEstimated
+                        text: "≈"
+                        anchors.baseline: hh.baseline
+                    }
                     spacing: Math.round(card.u * 0.15)
                     Num { id: hh; text: card.m.pad2(Math.floor(card.m.remainMin / 60)) }
                     Unit { text: i18nc("hours, short", "h"); anchors.baseline: hh.baseline }
@@ -147,6 +153,13 @@ ColumnLayout {
                     color: card.dim
                     font.pixelSize: card.u * 0.95
                 }
+            }
+
+            Text {
+                visible: card.m.remainMin >= 0
+                text: card.m.remainToFull ? i18n("until fully charged") : i18n("until discharged")
+                color: card.dim
+                font.pixelSize: card.u * 0.75
             }
 
             Rectangle {

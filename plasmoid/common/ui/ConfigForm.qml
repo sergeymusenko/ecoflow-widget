@@ -13,6 +13,7 @@ Kirigami.FormLayout {
     property int batteryMode: 0
     property int batteryStyle: 0
     property alias notifyLow: notifyLow.checked
+    property alias reserveLevel: reserveLevel.value
     property alias showModel: showModel.checked
     property alias showPercent: showPercent.checked
     // 0 in the config means "system size"; the spin box shows the real number instead
@@ -84,7 +85,7 @@ Kirigami.FormLayout {
         visible: form.limitedHint !== ""
         text: form.limitedHint
         wrapMode: Text.WordWrap
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+        Layout.fillWidth: true
     }
     QQC2.TextField {
         visible: form.limitedHint !== ""
@@ -98,7 +99,7 @@ Kirigami.FormLayout {
         text: i18n("Each widget can show its own station. Add the widget again for another one.")
         wrapMode: Text.WordWrap
         opacity: 0.7
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+        Layout.fillWidth: true
     }
 
     QQC2.ComboBox {
@@ -115,7 +116,7 @@ Kirigami.FormLayout {
         text: i18n("Live keeps the Bluetooth link open: near real time, but uses more power and keeps the phone app from connecting over Bluetooth. Slower rates connect only briefly.")
         wrapMode: Text.WordWrap
         opacity: 0.7
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+        Layout.fillWidth: true
     }
 
     Item { Kirigami.FormData.isSection: true }
@@ -141,33 +142,54 @@ Kirigami.FormLayout {
         id: showPercent
         text: i18n("Show battery percentage")
     }
-    QQC2.SpinBox {
-        id: fontSizeBox
+    RowLayout {
         Kirigami.FormData.label: i18n("Font size, pt:")
-        from: 6
-        to: 48
-        value: form.fontSize > 0 ? form.fontSize : form.systemFontSize
-        onValueModified: form.fontSize = value
-    }
-    QQC2.CheckBox {
-        id: fontBold
-        text: i18n("Bold")
+        spacing: Kirigami.Units.largeSpacing
+        QQC2.SpinBox {
+            id: fontSizeBox
+            from: 6
+            to: 48
+            value: form.fontSize > 0 ? form.fontSize : form.systemFontSize
+            onValueModified: form.fontSize = value
+        }
+        QQC2.CheckBox {
+            id: fontBold
+            text: i18n("Bold")
+        }
     }
     QQC2.Label {
         text: i18n("Applies when only the percentage is shown, so it lines up with other text widgets in the panel.")
         wrapMode: Text.WordWrap
         opacity: 0.7
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+        Layout.fillWidth: true
+    }
+    RowLayout {
+        Kirigami.FormData.label: i18n("Low battery warning, %:")
+        spacing: Kirigami.Units.largeSpacing
+        QQC2.SpinBox {
+            id: lowLevel
+            from: 0
+            to: 100
+        }
+        QQC2.CheckBox {
+            id: notifyLow
+            text: i18n("Show a notification")
+        }
     }
     QQC2.SpinBox {
-        id: lowLevel
-        Kirigami.FormData.label: i18n("Low battery warning, %:")
+        id: reserveLevel
+        Kirigami.FormData.label: i18n("Discharge stops at, %:")
         from: 0
-        to: 100
+        to: 50
+        enabled: form.limitedHint !== ""
     }
-    QQC2.CheckBox {
-        id: notifyLow
-        text: i18n("Show a notification")
+    QQC2.Label {
+        text: form.limitedHint !== ""
+              ? i18n("The station's lower charge limit. The time left on battery is counted down to this level.")
+              : i18n("Full mode: the station reports the time left itself, using its own charge limits.")
+        wrapMode: Text.WordWrap
+        opacity: 0.7
+        Layout.fillWidth: true
     }
     QQC2.SpinBox {
         id: staleSeconds
@@ -179,6 +201,6 @@ Kirigami.FormLayout {
         text: i18n("How long to wait past a missed update before the widget turns grey (Bluetooth off, station out of range or busy with the phone).")
         wrapMode: Text.WordWrap
         opacity: 0.7
-        Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+        Layout.fillWidth: true
     }
 }

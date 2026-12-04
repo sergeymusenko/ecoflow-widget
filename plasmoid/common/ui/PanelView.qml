@@ -101,7 +101,8 @@ Item {
         grey: panel.m.lost
         mono: panel.m.monoBattery
         boltOutline: false
-        twoTone: false
+        slimBolt: true
+        twoTone: true
     }
 
     BatteryGlyph {
@@ -118,7 +119,8 @@ Item {
         grey: panel.m.lost
         mono: panel.m.monoBattery
         boltOutline: false
-        twoTone: false
+        slimBolt: true
+        twoTone: true
         faint: true
     }
 
@@ -137,7 +139,8 @@ Item {
             grey: panel.m.lost
             mono: panel.m.monoBattery
             boltOutline: false
-            twoTone: false
+            slimBolt: true
+            twoTone: true
             Layout.preferredHeight: Math.round(panel.side * 0.82)
             Layout.preferredWidth: Math.round(Layout.preferredHeight * 0.55)
             Layout.alignment: Qt.AlignVCenter
@@ -181,7 +184,8 @@ Item {
             grey: panel.m.lost
             mono: panel.m.monoBattery
             boltOutline: false
-            twoTone: false
+            slimBolt: true
+            twoTone: true
             Layout.preferredWidth: Math.round(panel.side * 0.4)
             Layout.preferredHeight: Math.round(Layout.preferredWidth * 1.75)
             Layout.alignment: Qt.AlignHCenter

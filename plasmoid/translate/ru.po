@@ -242,3 +242,18 @@ msgstr "Жирный"
 
 msgid "Applies when only the percentage is shown, so it lines up with other text widgets in the panel."
 msgstr "Действует, когда показан только процент: так он выравнивается с другими текстовыми виджетами на панели."
+
+msgid "until fully charged"
+msgstr "до полной зарядки"
+
+msgid "until discharged"
+msgstr "до разряда"
+
+msgid "Discharge stops at, %:"
+msgstr "Минимум разряда, %:"
+
+msgid "The station's lower charge limit. The time left on battery is counted down to this level."
+msgstr "Нижний предел заряда станции. Оставшееся время на батарее считается до этого уровня."
+
+msgid "Full mode: the station reports the time left itself, using its own charge limits."
+msgstr "Полный режим: оставшееся время сообщает сама станция с учётом своих пределов заряда."

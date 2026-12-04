@@ -11,6 +11,7 @@ Item {
         id: eco
         staleSeconds: plasmoid.configuration.staleSeconds
         lowLevel: plasmoid.configuration.lowLevel
+        reserve: plasmoid.configuration.reserveLevel
         device: plasmoid.configuration.device
         notifyLow: plasmoid.configuration.notifyLow
         monoBattery: plasmoid.configuration.batteryStyle === 1

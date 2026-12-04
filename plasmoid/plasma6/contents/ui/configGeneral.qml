@@ -8,6 +8,7 @@ KCM.SimpleKCM {
     property alias cfg_batteryMode: form.batteryMode
     property alias cfg_batteryStyle: form.batteryStyle
     property alias cfg_notifyLow: form.notifyLow
+    property alias cfg_reserveLevel: form.reserveLevel
     property alias cfg_showModel: form.showModel
     property alias cfg_showPercent: form.showPercent
     property alias cfg_fontSize: form.fontSize

@@ -59,7 +59,7 @@ trap 'rm -rf "$BUILD"' EXIT
 PKG="$BUILD/$WIDGET_ID"
 cp -r "$SRC/plasmoid/plasma$PLASMA" "$PKG"
 cp -r "$SRC/plasmoid/common/config" "$PKG/contents/"
-cp "$SRC/plasmoid/common/ui/"*.qml "$PKG/contents/ui/"
+cp "$SRC/plasmoid/common/ui/"*.qml "$SRC/plasmoid/common/ui/"*.js "$PKG/contents/ui/"
 if [ "$PLASMA" = 6 ]; then
     # shared files are written with Qt5 versioned imports; Qt6 wants them bare
     sed -E -i 's/^(import [A-Za-z0-9_.]+) [0-9]+(\.[0-9]+)?/\1/' \

@@ -1,5 +1,6 @@
 // Shared state + formatting. Plain QtQuick so it runs on Plasma 5 and 6 alike.
 import QtQuick 2.15
+import "remaining.js" as Remaining
 
 QtObject {
     id: m
@@ -12,6 +13,7 @@ QtObject {
     property real now: Date.now() / 1000
     property int staleSeconds: 30     // grace period after a missed update
     property int lowLevel: 20
+    property int reserve: 5           // battery-level-only: discharge stops here, not at 0 %
     property bool notifyLow: true
     property bool monoBattery: false  // draw the battery in the theme text colour only
 
@@ -49,12 +51,22 @@ QtObject {
     // known yet (right after start) counts as charging
     readonly property bool charging: fresh && (detailed ? (inW > 0 && netW > 0) : d.trend !== "down")
     readonly property bool low: hasSoc && soc <= lowLevel && !charging
+    // full mode: the station's own figures (it knows its charge limits);
+    // battery-level-only: estimated from how fast the advertised % changes, down to
+    // `reserve` % on battery or up to 100 % while charging
+    readonly property bool remainEstimated: !detailed && d.est_steps > 0
     readonly property int remainMin: {
-        if (!fresh || !detailed)
+        if (!fresh)
+            return -1
+        if (remainEstimated)
+            return Remaining.minutesLeft(d, now, reserve)
+        if (!detailed)
             return -1
         var v = charging ? d.chg_remain_min : d.dsg_remain_min
-        return (typeof v === "number" && v > 0 && v < 5999) ? v : -1
+        return (typeof v === "number" && v >= 0 && v < 5999) ? v : -1
     }
+    // what the time means: in battery-level-only mode the direction of the estimate
+    readonly property bool remainToFull: remainEstimated ? d.est_dir === "up" : charging
     readonly property string model: st.model || "EcoFlow"
 
     readonly property string statusText: {

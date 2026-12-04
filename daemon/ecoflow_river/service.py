@@ -26,6 +26,7 @@ from typing import Any, Dict, List, Optional
 
 from . import __version__
 from .ble import Advert, BleError, Bluez, Link, Scanner, cancel, every, later, run_loop
+from .estimate import RateEstimator
 from .config import DEVICES_FILE, config_stamp, load_config, write_json_atomic
 from .protocol import AUTH_ADDR, AuthError, Session
 from .river2 import MODELS, River2
@@ -87,6 +88,9 @@ class Station:
         self._timer: Optional[int] = None
         self.last_soc = advert_soc(adv)
         self.trend: Optional[str] = None     # "up" | "down" from the advertised %
+        self.estimator = RateEstimator()       # time left from the % step timing
+        if self.last_soc is not None:
+            self.estimator.update(self.last_soc)
 
     # ----------------------------------------------------------- adverts
     def heard(self, adv: Advert) -> None:
@@ -95,6 +99,7 @@ class Station:
             self.trend = "up" if soc > self.last_soc else "down"
         if soc is not None:
             self.last_soc = soc
+            self.estimator.update(soc)
         self.adv = adv
         self.seen_mono = time.monotonic()
         self.seen_wall = time.time()
@@ -276,6 +281,10 @@ class Station:
                 # the last direction holds until the % moves the other way: on battery
                 # with a small load 1 % can take hours
                 data = {"soc": advert_soc(self.adv), "soc_source": "advert", "trend": self.trend}
+                anchor = self.estimator.anchor()
+                if anchor is not None:
+                    # the widget turns these into minutes, down to its own reserve level
+                    data.update(anchor)
                 updated = self.seen_wall
             valid = self.passive_interval
             status, message = "passive", ""

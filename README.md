@@ -9,6 +9,7 @@ directly over **Bluetooth LE**, with no cloud and no Wi-Fi involved.
   colour while charging, green on battery and red below the warning level.
 * **Hover:** a card in the style of the EcoFlow app: percentage, time until empty or
   full, battery temperature.
+* **Time left** is labelled "until fully charged" or "until discharged".
 * **Click:** the same card plus details: AC, solar and car input, AC, USB-C, USB-A and
   12 V output, charge limits, battery health and cycles.
 * Follows the light or dark Plasma theme.
@@ -77,6 +78,15 @@ charging, and until the first change it is assumed to be charging. The station o
 updates its broadcast when the percentage changes, so the indicator follows a few
 minutes after plugging in or unplugging.
 
+Time left is estimated too, from how fast the percentage changes: the service records
+the moment of each 1 % step and divides the steps by the time they took over the last
+hour. On battery the time is counted down to the station's lower charge limit, which
+the widget cannot read in this mode: set it in **Discharge stops at, %** (default 5).
+While charging it is the time to 100 %. The first estimate appears after two steps in
+one direction (a few minutes under a typical load) and is marked "≈" in the card. If the next step is late because the
+load dropped, the estimate grows right away. Suspend, gaps in reception and plugging in
+or unplugging start the history over.
+
 While the widget runs in this mode, its settings show a hint with the command to link
 the account. The hint disappears once full telemetry works.
 
@@ -130,8 +140,8 @@ Right-click the widget and choose **Configure…**:
 | Battery style | Colour, or monochrome for black-and-white icon themes |
 | Show model name / Show battery percentage | Panel text. With both off, only the battery icon is shown |
 | Font size, pt / Bold | Font of the percentage when it is the only text on the panel (default: system font size, regular), so it lines up with other text widgets |
-| Low battery warning, % | The percentage turns red below this level |
-| Show a notification | Desktop notification once the level is reached. It fires again only after the station has charged above the level |
+| Low battery warning, % / Show a notification | The percentage turns red below this level; optional desktop notification once it is reached, again only after the station has charged above it |
+| Discharge stops at, % | Minimal mode only: the station's lower charge limit (default 5). The time left on battery is counted down to it. In full mode the station reports the time itself, using its own limits |
 | Connection lost after, s | How long to wait past a missed update before the widget turns grey |
 
 ## Update rate
